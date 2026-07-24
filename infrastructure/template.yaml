@@ -1,0 +1,378 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  Cloud Assignment Submission Portal (CASP) - serverless infrastructure.
+  Deploys the submissions bucket, static frontend bucket, DynamoDB table,
+  Cognito User Pool (students + lecturers), the three Lambda functions,
+  and the Cognito-protected API Gateway REST API in front of them.
+
+Parameters:
+  EnvironmentName:
+    Type: String
+    Default: dev
+    Description: Deployment environment name, used as a resource-name suffix (dev, staging, prod).
+  AllowedOrigin:
+    Type: String
+    Default: "*"
+    Description: >
+      CORS origin allowed to call the API. Set this to your frontend's
+      S3 website URL (or custom domain) once you know it, for tighter security.
+  SenderEmail:
+    Type: String
+    Description: >
+      SES-verified email address CASP sends "assignment received"
+      confirmation emails from (e.g. no-reply@yourdomain.com). Must be
+      a verified identity in SES before submissions will trigger email.
+
+Globals:
+  Function:
+    Runtime: python3.12
+    Timeout: 15
+    MemorySize: 256
+    Environment:
+      Variables:
+        BUCKET_NAME: !Ref SubmissionsBucket
+        TABLE_NAME: !Ref AssignmentsTable
+        MATERIALS_TABLE_NAME: !Ref AssignmentMaterialsTable
+
+Resources:
+
+  ## ---------- Authentication ----------
+
+  CaspUserPool:
+    Type: AWS::Cognito::UserPool
+    Properties:
+      UserPoolName: !Sub "casp-users-${EnvironmentName}"
+      UsernameAttributes:
+        - email
+      AutoVerifiedAttributes:
+        - email
+      Policies:
+        PasswordPolicy:
+          MinimumLength: 8
+          RequireLowercase: true
+          RequireNumbers: true
+          RequireSymbols: false
+          RequireUppercase: true
+      Schema:
+        - Name: email
+          AttributeDataType: String
+          Required: true
+          Mutable: true
+        - Name: name
+          AttributeDataType: String
+          Required: true
+          Mutable: true
+        - Name: role
+          AttributeDataType: String
+          Mutable: false
+          Required: false
+        - Name: user_id
+          AttributeDataType: String
+          Mutable: true
+          Required: false
+
+  CaspUserPoolClient:
+    Type: AWS::Cognito::UserPoolClient
+    Properties:
+      ClientName: !Sub "casp-app-client-${EnvironmentName}"
+      UserPoolId: !Ref CaspUserPool
+      GenerateSecret: false
+      ExplicitAuthFlows:
+        - ALLOW_USER_SRP_AUTH
+        - ALLOW_REFRESH_TOKEN_AUTH
+      PreventUserExistenceErrors: ENABLED
+
+  ## ---------- Storage ----------
+
+  SubmissionsBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub "casp-submissions-${EnvironmentName}-${AWS::AccountId}"
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      VersioningConfiguration:
+        Status: Enabled
+      LifecycleConfiguration:
+        Rules:
+          - Id: AbortIncompleteMultipartUploads
+            AbortIncompleteMultipartUpload:
+              DaysAfterInitiation: 3
+            Status: Enabled
+
+  FrontendBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub "casp-frontend-${EnvironmentName}-${AWS::AccountId}"
+      WebsiteConfiguration:
+        IndexDocument: index.html
+        ErrorDocument: index.html
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: false
+        BlockPublicPolicy: false
+        IgnorePublicAcls: false
+        RestrictPublicBuckets: false
+
+  FrontendBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref FrontendBucket
+      PolicyDocument:
+        Statement:
+          - Sid: PublicReadForWebsite
+            Effect: Allow
+            Principal: "*"
+            Action: s3:GetObject
+            Resource: !Sub "${FrontendBucket.Arn}/*"
+
+  ## ---------- Database ----------
+
+  AssignmentsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "casp-assignments-${EnvironmentName}"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: submissionId
+          AttributeType: S
+        - AttributeName: courseCode
+          AttributeType: S
+        - AttributeName: submittedAt
+          AttributeType: S
+      KeySchema:
+        - AttributeName: submissionId
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: CourseIndex
+          KeySchema:
+            - AttributeName: courseCode
+              KeyType: HASH
+            - AttributeName: submittedAt
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+
+  AssignmentMaterialsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "casp-assignment-materials-${EnvironmentName}"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: materialId
+          AttributeType: S
+        - AttributeName: courseCode
+          AttributeType: S
+        - AttributeName: uploadedAt
+          AttributeType: S
+      KeySchema:
+        - AttributeName: materialId
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: MaterialCourseIndex
+          KeySchema:
+            - AttributeName: courseCode
+              KeyType: HASH
+            - AttributeName: uploadedAt
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+
+  ## ---------- Lambda functions ----------
+
+  UploadFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub "casp-upload-${EnvironmentName}"
+      CodeUri: ../backend/functions/
+      Handler: upload_handler.handler
+      Environment:
+        Variables:
+          SENDER_EMAIL: !Ref SenderEmail
+      Policies:
+        - S3CrudPolicy:
+            BucketName: !Ref SubmissionsBucket
+        - DynamoDBCrudPolicy:
+            TableName: !Ref AssignmentsTable
+        - Statement:
+            - Effect: Allow
+              Action:
+                - ses:SendEmail
+                - ses:SendRawEmail
+              Resource: "*"
+      Events:
+        UploadAssignment:
+          Type: Api
+          Properties:
+            RestApiId: !Ref CaspApi
+            Path: /assignments
+            Method: POST
+        UploadAssignmentOptions:
+          Type: Api
+          Properties:
+            RestApiId: !Ref CaspApi
+            Path: /assignments
+            Method: OPTIONS
+            Auth:
+              Authorizer: NONE
+
+  ListFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub "casp-list-${EnvironmentName}"
+      CodeUri: ../backend/functions/
+      Handler: list_handler.handler
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref AssignmentsTable
+      Events:
+        ListAssignments:
+          Type: Api
+          Properties:
+            RestApiId: !Ref CaspApi
+            Path: /assignments
+            Method: GET
+
+  MaterialUploadFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub "casp-material-upload-${EnvironmentName}"
+      CodeUri: ../backend/functions/
+      Handler: material_upload_handler.handler
+      Policies:
+        - S3CrudPolicy:
+            BucketName: !Ref SubmissionsBucket
+        - DynamoDBCrudPolicy:
+            TableName: !Ref AssignmentMaterialsTable
+      Events:
+        UploadAssignmentMaterial:
+          Type: Api
+          Properties:
+            RestApiId: !Ref CaspApi
+            Path: /assignment-materials
+            Method: POST
+        UploadAssignmentMaterialOptions:
+          Type: Api
+          Properties:
+            RestApiId: !Ref CaspApi
+            Path: /assignment-materials
+            Method: OPTIONS
+            Auth:
+              Authorizer: NONE
+
+  MaterialListFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub "casp-material-list-${EnvironmentName}"
+      CodeUri: ../backend/functions/
+      Handler: material_list_handler.handler
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref AssignmentMaterialsTable
+      Events:
+        ListAssignmentMaterials:
+          Type: Api
+          Properties:
+            RestApiId: !Ref CaspApi
+            Path: /assignment-materials
+            Method: GET
+
+  MaterialDownloadFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub "casp-material-download-${EnvironmentName}"
+      CodeUri: ../backend/functions/
+      Handler: material_download_handler.handler
+      Policies:
+        - S3ReadPolicy:
+            BucketName: !Ref SubmissionsBucket
+        - DynamoDBReadPolicy:
+            TableName: !Ref AssignmentMaterialsTable
+      Events:
+        DownloadAssignmentMaterial:
+          Type: Api
+          Properties:
+            RestApiId: !Ref CaspApi
+            Path: /assignment-materials/{materialId}/download
+            Method: GET
+        DownloadAssignmentMaterialOptions:
+          Type: Api
+          Properties:
+            RestApiId: !Ref CaspApi
+            Path: /assignment-materials/{materialId}/download
+            Method: OPTIONS
+            Auth:
+              Authorizer: NONE
+
+  DownloadFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub "casp-download-${EnvironmentName}"
+      CodeUri: ../backend/functions/
+      Handler: download_handler.handler
+      Policies:
+        - S3ReadPolicy:
+            BucketName: !Ref SubmissionsBucket
+        - DynamoDBReadPolicy:
+            TableName: !Ref AssignmentsTable
+      Events:
+        DownloadAssignment:
+          Type: Api
+          Properties:
+            RestApiId: !Ref CaspApi
+            Path: /assignments/{submissionId}/download
+            Method: GET
+        DownloadAssignmentOptions:
+          Type: Api
+          Properties:
+            RestApiId: !Ref CaspApi
+            Path: /assignments/{submissionId}/download
+            Method: OPTIONS
+            Auth:
+              Authorizer: NONE
+
+  ## ---------- API Gateway ----------
+
+  CaspApi:
+    Type: AWS::Serverless::Api
+    Properties:
+      Name: !Sub "casp-api-${EnvironmentName}"
+      StageName: !Ref EnvironmentName
+      Cors:
+        AllowMethods: "'GET,POST,OPTIONS'"
+        AllowHeaders: "'Content-Type,Authorization'"
+        AllowOrigin: !Sub "'${AllowedOrigin}'"
+      Auth:
+        DefaultAuthorizer: CaspCognitoAuthorizer
+        Authorizers:
+          CaspCognitoAuthorizer:
+            UserPoolArn: !GetAtt CaspUserPool.Arn
+
+Outputs:
+  ApiEndpoint:
+    Description: Base URL for the CASP REST API
+    Value: !Sub "https://${CaspApi}.execute-api.${AWS::Region}.amazonaws.com/${EnvironmentName}"
+  FrontendWebsiteUrl:
+    Description: S3 static website URL for the frontend
+    Value: !GetAtt FrontendBucket.WebsiteURL
+  SubmissionsBucketName:
+    Description: S3 bucket storing submitted assignment files
+    Value: !Ref SubmissionsBucket
+  AssignmentsTableName:
+    Description: DynamoDB table storing submission metadata
+    Value: !Ref AssignmentsTable
+  AssignmentMaterialsTableName:
+    Description: DynamoDB table storing lecturer-uploaded assignment materials
+    Value: !Ref AssignmentMaterialsTable
+  UserPoolId:
+    Description: Cognito User Pool ID — paste into frontend/js/cognito-config.js
+    Value: !Ref CaspUserPool
+  UserPoolClientId:
+    Description: Cognito User Pool App Client ID — paste into frontend/js/cognito-config.js
+    Value: !Ref CaspUserPoolClient

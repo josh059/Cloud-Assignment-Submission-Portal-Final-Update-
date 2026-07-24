@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CASP — Lecturer Dashboard</title>
+<meta name="description" content="Browse, filter, and download student assignment submissions.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <div class="wordmark">
+      <span class="mark">CASP</span>
+      <span class="sub">Lecturer Dashboard</span>
+    </div>
+    <div class="header-actions">
+      <span class="user-chip" id="user-chip"></span>
+      <button class="nav-link" id="signout-btn" type="button">Sign out</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap" style="padding: 0 0 20px;">
+  <div class="dash-banner">
+    <div class="dash-banner-text">
+      <h1>Assignments and submissions</h1>
+      <p>Upload assignment files for students, then review every submission as it arrives.</p>
+    </div>
+  </div>
+
+  <section class="panel dashboard-panel">
+    <h2>Upload assignment material</h2>
+    <p class="panel-sub">Share briefs, question files, rubrics, or starter files with students before they submit.</p>
+    <form id="material-upload-form" novalidate>
+      <div class="field-row">
+        <div class="field">
+          <label for="materialCourseCode">Course code</label>
+          <input type="text" id="materialCourseCode" placeholder="e.g. CYB301" required>
+        </div>
+        <div class="field">
+          <label for="materialTitle">Assignment title</label>
+          <input type="text" id="materialTitle" placeholder="e.g. Capstone Report" required>
+        </div>
+      </div>
+      <div class="field">
+        <label for="materialNotes">Notes for students</label>
+        <input type="text" id="materialNotes" placeholder="Optional instructions, due date, or reminder">
+      </div>
+      <div class="field">
+        <label for="materialFileInput">Assignment file</label>
+        <label class="dropzone" id="material-dropzone" for="materialFileInput">
+          <span id="material-dropzone-text"><strong>Click to choose a file</strong> or drag it here - up to 15 MB</span>
+          <input type="file" id="materialFileInput" required>
+        </label>
+      </div>
+      <p class="error-text" id="material-form-error"></p>
+      <p class="success-text" id="material-form-success"></p>
+      <button type="submit" class="btn btn-primary" id="material-submit-btn">Upload for students</button>
+    </form>
+  </section>
+
+  <div class="dash-toolbar">
+    <div class="field">
+      <label for="filterCourse">Course code</label>
+      <input type="text" id="filterCourse" placeholder="e.g. CYB301 — leave blank for all courses">
+    </div>
+    <button class="btn btn-secondary" id="refresh-btn" type="button">Refresh</button>
+  </div>
+
+  <div class="table-wrap">
+    <table class="submissions">
+      <thead>
+        <tr>
+          <th>Student</th>
+          <th>Course</th>
+          <th>Assignment</th>
+          <th>File</th>
+          <th>Submitted</th>
+          <th>Size</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="submissions-body">
+        <tr><td colspan="7" class="state-row"><span class="spinner"></span>Loading submissions…</td></tr>
+      </tbody>
+    </table>
+  </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/amazon-cognito-identity-js@6.3.12/dist/amazon-cognito-identity.min.js"></script>
+<script src="js/cognito-config.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/config.js"></script>
+<script src="js/dashboard.js"></script>
+</body>
+</html>

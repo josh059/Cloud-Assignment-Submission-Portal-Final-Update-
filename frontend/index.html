@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CASP — Cloud Assignment Submission Portal</title>
+<meta name="description" content="Submit assignments securely to the cloud and get a timestamped receipt the moment they arrive.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <div class="wordmark">
+      <span class="mark">CASP</span>
+      <span class="sub">Cloud Assignment Submission Portal</span>
+    </div>
+    <div class="header-actions">
+      <span class="user-chip" id="user-chip"></span>
+      <button class="nav-link" id="signout-btn" type="button">Sign out</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap hero">
+  <div>
+    <h1>Submit once. Have proof it arrived.</h1>
+    <p class="lede">
+      Your assignment is encrypted and stored the moment you upload it, and you
+      get a timestamped receipt right away — plus a confirmation email — so
+      you're never left wondering if it actually got through.
+    </p>
+    <div class="hero-meta">
+      <div class="stat">
+        <span class="num">S3</span>
+        <span class="label">Encrypted storage</span>
+      </div>
+      <div class="stat">
+        <span class="num">&lt;1s</span>
+        <span class="label">Receipt on arrival</span>
+      </div>
+      <div class="stat">
+        <span class="num">24/7</span>
+        <span class="label">Submit from anywhere</span>
+      </div>
+    </div>
+
+    <div class="hero-photo" style="background-image: url('images/submit-visual.jpg');">
+      <span>One click — and it's logged, timestamped, and on its way to your lecturer.</span>
+    </div>
+
+    <section class="materials-panel">
+      <div class="materials-head">
+        <div>
+          <h2>Assignment files</h2>
+          <p>Download assignment files uploaded by your lecturer.</p>
+        </div>
+        <button class="btn btn-secondary" id="materials-refresh-btn" type="button">Refresh</button>
+      </div>
+      <div class="dash-toolbar compact-toolbar">
+        <div class="field">
+          <label for="materialsCourseFilter">Course code</label>
+          <input type="text" id="materialsCourseFilter" placeholder="e.g. CYB301">
+        </div>
+      </div>
+      <div class="materials-list" id="materials-list">
+        <div class="state-row"><span class="spinner"></span>Loading assignment files...</div>
+      </div>
+    </section>
+  </div>
+
+  <div>
+    <!-- Upload form -->
+    <form class="panel" id="upload-form" novalidate>
+      <h2>Submit an assignment</h2>
+      <p class="panel-sub">Your name and ID are pulled from your account, so there's nothing to mistype there.</p>
+
+      <div class="field-row">
+        <div class="field">
+          <label for="studentName">Full name</label>
+          <input type="text" id="studentName" disabled>
+        </div>
+        <div class="field">
+          <label for="studentId">Student ID</label>
+          <input type="text" id="studentId" disabled>
+        </div>
+      </div>
+
+      <div class="field-row">
+        <div class="field">
+          <label for="courseCode">Course code</label>
+          <input type="text" id="courseCode" name="courseCode" placeholder="e.g. CYB301" required>
+        </div>
+        <div class="field">
+          <label for="assignmentTitle">Assignment title</label>
+          <input type="text" id="assignmentTitle" name="assignmentTitle" placeholder="e.g. Capstone Report" required>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="fileInput">File</label>
+        <label class="dropzone" id="dropzone" for="fileInput">
+          <span id="dropzone-text"><strong>Click to choose a file</strong> or drag it here — up to 15 MB</span>
+          <input type="file" id="fileInput" name="file" required>
+        </label>
+      </div>
+
+      <p class="error-text" id="form-error"></p>
+
+      <button type="submit" class="btn btn-primary" id="submit-btn">Submit assignment</button>
+    </form>
+
+    <!-- Receipt shown after a successful submission -->
+    <div class="receipt" id="receipt">
+      <div class="stamp">
+        <span class="word">RECEIVED</span>
+        <span class="rule"></span>
+        <span class="time" id="stamp-time">--:--:--</span>
+      </div>
+      <h3>Your assignment is in.</h3>
+      <p>A confirmation email is on its way. Keep the submission ID below in case you need to reference this upload later.</p>
+      <dl>
+        <div><dt>Submission ID</dt><dd id="rc-id">—</dd></div>
+        <div><dt>Course</dt><dd id="rc-course">—</dd></div>
+        <div><dt>File</dt><dd id="rc-file">—</dd></div>
+        <div><dt>Submitted</dt><dd id="rc-time">—</dd></div>
+      </dl>
+      <button type="button" class="btn btn-secondary" id="submit-another">Submit another</button>
+    </div>
+  </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/amazon-cognito-identity-js@6.3.12/dist/amazon-cognito-identity.min.js"></script>
+<script src="js/cognito-config.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/config.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

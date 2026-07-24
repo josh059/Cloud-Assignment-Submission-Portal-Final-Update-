@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sign in — CASP</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <div class="wordmark">
+      <span class="mark">CASP</span>
+      <span class="sub">Cloud Assignment Submission Portal</span>
+    </div>
+    <a class="nav-link" href="signup.html">Create an account</a>
+  </div>
+</header>
+
+<main class="auth-shell">
+  <div class="auth-visual" style="background-image: url('images/login-visual.jpg');">
+    <div class="auth-visual-caption">
+      <span class="eyebrow">Trusted by students</span>
+      <h3>Welcome back.</h3>
+      <p>Sign in to submit your next assignment or check on the ones you've already sent in.</p>
+    </div>
+  </div>
+
+  <div class="auth-form-side">
+    <div>
+      <form class="panel" id="login-form" novalidate>
+        <h2>Sign in</h2>
+        <p class="panel-sub">Students land on the upload portal, lecturers land on the dashboard — automatically, based on your account.</p>
+
+        <div class="field">
+          <label for="email">Email</label>
+          <input type="email" id="email" required autocomplete="email">
+        </div>
+
+        <div class="field">
+          <label for="password">Password</label>
+          <input type="password" id="password" required autocomplete="current-password">
+        </div>
+
+        <p class="error-text" id="login-error"></p>
+
+        <button type="submit" class="btn btn-primary" id="login-btn">Sign in</button>
+      </form>
+
+      <p class="auth-foot">No account yet? <a href="signup.html">Create one</a></p>
+    </div>
+  </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/amazon-cognito-identity-js@6.3.12/dist/amazon-cognito-identity.min.js"></script>
+<script src="js/cognito-config.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/login.js"></script>
+</body>
+</html>

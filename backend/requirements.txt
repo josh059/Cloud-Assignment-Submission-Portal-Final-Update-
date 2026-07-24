@@ -1,0 +1,4 @@
+# boto3/botocore ship pre-installed in the AWS Lambda Python runtime,
+# so no extra dependencies are required to deploy these functions.
+# This file is kept for local testing / linting environments.
+boto3>=1.34.0

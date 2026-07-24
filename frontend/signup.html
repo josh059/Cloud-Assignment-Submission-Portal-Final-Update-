@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Create account — CASP</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <div class="wordmark">
+      <span class="mark">CASP</span>
+      <span class="sub">Cloud Assignment Submission Portal</span>
+    </div>
+    <a class="nav-link" href="login.html">Already have an account?</a>
+  </div>
+</header>
+
+<main class="auth-shell">
+  <div class="auth-visual" style="background-image: url('images/signup-visual.jpg');">
+    <div class="auth-visual-caption">
+      <span class="eyebrow">Get set up in minutes</span>
+      <h3>Create your account.</h3>
+      <p>One account for students and lecturers — your role decides where you land after you sign in.</p>
+    </div>
+  </div>
+
+  <div class="auth-form-side">
+  <div>
+    <!-- Step 1: registration details -->
+    <form class="panel" id="signup-form" novalidate>
+      <h2>Create your account</h2>
+      <p class="panel-sub">Students and lecturers both sign up here — your role determines which dashboard you land on.</p>
+
+      <div class="field">
+        <label for="fullName">Full name</label>
+        <input type="text" id="fullName" required autocomplete="name">
+      </div>
+
+      <div class="field">
+        <label for="role">I am a</label>
+        <select id="role" required>
+          <option value="" disabled selected>Select your role</option>
+          <option value="student">Student</option>
+          <option value="lecturer">Lecturer</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="idNumber" id="idNumberLabel">ID number</label>
+        <input type="text" id="idNumber" required placeholder="e.g. ATU/CS/2024/059">
+        <p class="field-hint" id="idNumberHint">Your student ID (students) or staff ID (lecturers).</p>
+      </div>
+
+      <div class="field">
+        <label for="email">Email</label>
+        <input type="email" id="email" required autocomplete="email">
+      </div>
+
+      <div class="field">
+        <label for="password">Password</label>
+        <input type="password" id="password" required autocomplete="new-password" minlength="8">
+        <p class="field-hint">At least 8 characters.</p>
+      </div>
+
+      <div class="field">
+        <label for="confirmPassword">Confirm password</label>
+        <input type="password" id="confirmPassword" required autocomplete="new-password" minlength="8">
+      </div>
+
+      <p class="error-text" id="signup-error"></p>
+
+      <button type="submit" class="btn btn-primary" id="signup-btn">Create account</button>
+    </form>
+
+    <!-- Step 2: email verification code -->
+    <form class="panel" id="verify-form" style="display:none;" novalidate>
+      <h2>Check your email</h2>
+      <p class="panel-sub">We sent a verification code to <strong id="verify-email-display"></strong>.</p>
+
+      <div class="field">
+        <label for="verifyCode">Verification code</label>
+        <input type="text" id="verifyCode" required inputmode="numeric" autocomplete="one-time-code">
+      </div>
+
+      <p class="error-text" id="verify-error"></p>
+      <p class="success-text" id="verify-success"></p>
+
+      <button type="submit" class="btn btn-primary" id="verify-btn">Verify and continue</button>
+      <p class="auth-foot"><button type="button" class="btn-link" id="resend-btn">Resend code</button></p>
+    </form>
+
+    <p class="auth-foot">Already verified? <a href="login.html">Sign in</a></p>
+  </div>
+  </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/amazon-cognito-identity-js@6.3.12/dist/amazon-cognito-identity.min.js"></script>
+<script src="js/cognito-config.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/signup.js"></script>
+</body>
+</html>
